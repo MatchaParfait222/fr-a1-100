@@ -9,15 +9,15 @@
 <style>
 :root{--navy:#1f3a68;--red:#c8102e;--ok:#2f8a4f;--bg:#f4f6fa;--mid:#e3e8f1}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
-html,body{margin:0;height:100%;background:var(--bg);color:#222;font-family:-apple-system,system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
-body{padding-bottom:calc(64px + env(safe-area-inset-bottom))}
+html,body{margin:0;min-height:100%;background:var(--bg);color:#222;font-family:-apple-system,system-ui,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+body{padding-bottom:0}
 header{background:var(--navy);color:#fff;padding:calc(10px + env(safe-area-inset-top)) 16px 12px;position:sticky;top:0;z-index:5}
 header h1{margin:0;font-size:18px}header p{margin:4px 0 0;font-size:13px;color:#d6e2f5}
 nav{position:fixed;bottom:0;left:0;right:0;display:flex;background:#fff;border-top:1px solid #d5dbe6;padding-bottom:env(safe-area-inset-bottom);z-index:9}
 nav button{flex:1;border:0;background:none;padding:10px 0 8px;font-size:12px;color:#7a8597}nav button b{display:block;font-size:20px}
 nav button.on{color:var(--navy);font-weight:700}
-main{max-width:720px;margin:0 auto;padding:12px}
-.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 3px #0001}
+main{max-width:720px;margin:0 auto;padding:12px 12px calc(96px + env(safe-area-inset-bottom))}
+.card{background:#fff;border-radius:12px;padding:14px;margin:10px 0;box-shadow:0 1px 3px #0001;scroll-margin-top:calc(80px + env(safe-area-inset-top));scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}
 .row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
 .big{font-size:28px;font-weight:700;color:var(--navy)}.muted{color:#7a8597;font-size:13px}
 .btn{border:0;border-radius:10px;padding:12px 14px;background:var(--navy);color:#fff;font-size:15px;cursor:pointer}
@@ -26,7 +26,7 @@ main{max-width:720px;margin:0 auto;padding:12px}
 #flash{min-height:260px;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;cursor:pointer;user-select:none}
 #flash .front{font-size:30px;font-weight:700;color:var(--navy);line-height:1.3;padding:0 6px}
 #flash .back{margin-top:16px;font-size:20px;color:#333}#flash .pos{font-size:13px;color:#8a94a6;margin-top:6px}
-.answers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}.answers .btn{padding:14px 0}
+.answers{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;scroll-margin-bottom:calc(96px + env(safe-area-inset-bottom))}.answers .btn{padding:14px 0}
 .spk{border:0;background:var(--mid);border-radius:50%;width:44px;height:44px;font-size:20px;margin-top:14px}
 .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px}
 .l{border:1.5px solid #c9d2e3;border-radius:10px;padding:8px;font-size:13px;line-height:1.35;background:#fff;cursor:pointer}
@@ -76,7 +76,7 @@ table{width:100%;border-collapse:collapse;font-size:14px}td{padding:7px 4px;bord
     <button class="btn g" onclick="speak('Bonjour ! Je m\'appelle Marianne.')">试听</button></div>
   <div class="card"><h2>数据</h2><p class="muted">进度只保存在这台设备上。换手机前先导出。</p>
     <div class="row"><button class="btn" id="bExp">导出记录</button><button class="btn" id="bImp">导入记录</button><button class="btn r" id="bReset">清空全部</button></div></div>
-  <div class="card"><p class="muted">《法语 A1 百课打卡》配套 App · 版本 1.0.0 · 共 1326 个词条</p></div>
+  <div class="card"><p class="muted">《法语 A1 百课打卡》配套 App · 版本 1.0.1 · 共 1326 个词条</p></div>
 </section>
 </main>
 <nav><button data-v="words" class="on"><b>🃏</b>背单词</button><button data-v="check"><b>📅</b>打卡</button><button data-v="set"><b>⚙️</b>设置</button></nav>
@@ -119,7 +119,7 @@ function next(){if(!Q.length){cur=null;$("flash").innerHTML='<div class="front">
  if(front==="fr"&&D.cfg.auto)speak(cur.sp)}
 function flip(){if(!cur||flipped||!$("ans").classList.contains("hide")&&flipped)return;flipped=true;
  $("flash").innerHTML='<div class="front">'+esc(cur.fr)+'</div><div class="back">'+esc(cur.zh)+'</div><div class="pos">'+esc(cur.pos)+' · L'+cur.l+'</div><button class="spk" onclick="event.stopPropagation();speak(cur.sp)">🔊</button>';
- $("ans").classList.remove("hide");$("hint").textContent="";if(front==="zh"&&D.cfg.auto)speak(cur.sp)}
+ $("ans").classList.remove("hide");$("hint").textContent="";$("ans").scrollIntoView({block:"nearest",behavior:"smooth"});if(front==="zh"&&D.cfg.auto)speak(cur.sp)}
 $("flash").onclick=flip;
 document.querySelectorAll("#ans button").forEach(b=>b.onclick=()=>{const a=+b.dataset.a,s=D.srs[cur.id]||{b:0};
  if(a===0){s.b=0;s.d=today();Q.splice(Math.min(Q.length,3+Math.floor(Math.random()*3)),0,cur)}
