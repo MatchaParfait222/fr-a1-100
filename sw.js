@@ -1,8 +1,8 @@
-const C = "fr-a1-1.1.0", DATA = "fr-a1-data-96257ac4e5";
+const C = "fr-a1-1.2.0", DATA = "fr-a1-data-bf30f76df1";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== DATA).map(k => caches.delete(k))))); self.clients.claim(); });
-// 单词录音：先查缓存（录音内容变了 DATA 名字就会变）；iPhone 播放音频要发 Range 请求，这里自己切出 206 响应
+// 录音：先查缓存（录音内容变了 DATA 名字就会变）；iPhone 播放音频会发 Range 请求，这里自己切出 206 响应
 async function audioResp(req) {
   const c = await caches.open(DATA); let r = await c.match(req.url);
   if (!r) { const n = await fetch(req.url); if (!n.ok) return n; await c.put(req.url, n.clone()); r = n; }
@@ -14,7 +14,7 @@ async function audioResp(req) {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (u.origin !== location.origin || e.request.method !== "GET") return;  // 在线翻译等外部请求直接走网络，不缓存
-  if (/\/a\/[^/]+\.mp3$/.test(u.pathname)) { e.respondWith(audioResp(e.request)); return; }
+  if (/\/(a|x)\/[^/]+\.mp3$/.test(u.pathname)) { e.respondWith(audioResp(e.request)); return; }
   const store = u.pathname.endsWith("dict.json") ? DATA : C;
   e.respondWith(fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(store).then(c => c.put(e.request, cp)); } return r; })
     .catch(() => caches.match(e.request, {ignoreSearch: true})));
