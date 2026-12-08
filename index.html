@@ -193,7 +193,7 @@ input[type=range]{accent-color:var(--dark)}
     <p class="muted">翻译页和词典例句（非课本）用设备自带的语音，选带 Natural / 增强 / Premium 的最自然：<br>· 电脑用 <b>Edge 浏览器</b>，选「Microsoft Denise / Henri Online (Natural)」，和 freereadtext 是同一个微软声音；<br>· iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 法语，下载「Audrey（增强）」或「Thomas（增强）」；<br>· 安卓：把文字转语音引擎设为 Google，并下载法语语音。</p></div>
   <div class="card t"><div class="th g">数据</div><p class="muted">进度只保存在这台设备上，换手机前先导出。</p>
     <div class="row"><button class="btn ghost" id="bExp">导出记录</button><button class="btn ghost" id="bImp">导入记录</button><button class="btn red" id="bReset">清空全部</button></div></div>
-  <div class="card"><p class="muted" style="margin:0">《法语 A1 百课打卡》配套 App · 版本 1.3.0 · 共 1326 个词条<br>
+  <div class="card"><p class="muted" style="margin:0">《法语 A1 百课打卡》配套 App · 版本 1.3.1 · 共 1326 个词条<br>
     词典：FreeDict 法汉词典（WikDict，数据来自维基词典，CC BY-SA 3.0）· 例句：课本 ＋ Tatoeba（tatoeba.org，CC BY 2.0 FR）· 部分动词的英文释义：FreeDict 法英词典（GPL）· 动词变位：verbecc（LGPL-3）· 在线翻译：Chrome 内置翻译或 MyMemory · 录音：Piper 玛丽安娜语音。</p></div>
 </section>
 </main>
@@ -314,7 +314,7 @@ function bplay(k,follow){const m=BK.marks;if(!m)return;let r;
  PL={n:BK.n,from:Math.max(0,r[0]-.08),to:r[1]+.3,follow:follow,rows:rows,on:null,label:"L"+BK.n+(k==="*"?" 全课":k.includes(".")?" 单句":" "+(($("bkBody").querySelector('.bsec[data-s="'+k+'"]')||{}).parentNode||{textContent:""}).textContent.replace("▶ 播放本段","").trim())};
  if(BA.dataset.n!==String(BK.n)){BA.src=lsrc(BK.n);BA.dataset.n=BK.n}
  const seek=()=>{try{BA.currentTime=PL.from}catch(e){}};
- BA.onerror=()=>{if(PL){$("bkPL").textContent="音频加载失败：请联网后再试";$("bkPP").classList.add("hide")}};
+ BA.onerror=()=>setTimeout(()=>{if(PL&&BA.paused){$("bkPL").textContent="音频加载失败：请联网后再试";$("bkPP").classList.add("hide")}},800);
  if(BA.readyState>=1){seek();BA.muted=false;BA.play().catch(()=>{})}
  else{BA.muted=true;BA.play().catch(()=>{});BA.addEventListener("loadedmetadata",()=>{seek();BA.muted=false},{once:true})}
  $("bkPL").textContent=PL.label;$("bkPP").textContent="暂停";$("bkPP").classList.remove("hide");$("bkPlayer").classList.remove("hide");tick()}
