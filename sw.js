@@ -1,5 +1,21 @@
-const C = "fr-a1-1.0.1";
+const C = "fr-a1-1.1.0", DATA = "fr-a1-data-96257ac4e5";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
-self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C).map(k => caches.delete(k))))); self.clients.claim(); });
-self.addEventListener("fetch", e => { e.respondWith(fetch(e.request).then(r => { const cp = r.clone(); caches.open(C).then(c => c.put(e.request, cp)); return r; }).catch(() => caches.match(e.request, {ignoreSearch: true}))); });
+self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== DATA).map(k => caches.delete(k))))); self.clients.claim(); });
+// 单词录音：先查缓存（录音内容变了 DATA 名字就会变）；iPhone 播放音频要发 Range 请求，这里自己切出 206 响应
+async function audioResp(req) {
+  const c = await caches.open(DATA); let r = await c.match(req.url);
+  if (!r) { const n = await fetch(req.url); if (!n.ok) return n; await c.put(req.url, n.clone()); r = n; }
+  const range = req.headers.get("range"); if (!range) return r;
+  const buf = await r.arrayBuffer(), L = buf.byteLength, m = /bytes=(\d*)-(\d*)/.exec(range) || [];
+  let s = m[1] ? +m[1] : 0, en = m[2] ? Math.min(+m[2], L - 1) : L - 1; if (!m[1] && m[2]) { s = Math.max(0, L - +m[2]); en = L - 1; }
+  return new Response(buf.slice(s, en + 1), {status: 206, headers: {"Content-Type": "audio/mpeg", "Content-Range": "bytes " + s + "-" + en + "/" + L, "Content-Length": String(en - s + 1), "Accept-Ranges": "bytes"}});
+}
+self.addEventListener("fetch", e => {
+  const u = new URL(e.request.url);
+  if (u.origin !== location.origin || e.request.method !== "GET") return;  // 在线翻译等外部请求直接走网络，不缓存
+  if (/\/a\/[^/]+\.mp3$/.test(u.pathname)) { e.respondWith(audioResp(e.request)); return; }
+  const store = u.pathname.endsWith("dict.json") ? DATA : C;
+  e.respondWith(fetch(e.request).then(r => { if (r.ok) { const cp = r.clone(); caches.open(store).then(c => c.put(e.request, cp)); } return r; })
+    .catch(() => caches.match(e.request, {ignoreSearch: true})));
+});
