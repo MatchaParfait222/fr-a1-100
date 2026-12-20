@@ -283,7 +283,7 @@ body.home header{display:none}body.home main{padding-top:calc(6px + env(safe-are
     <p class="muted">倍速对课文、单词、课本例句的录音都有效，变速不变调。1× 是按 A1 放慢过的语速，1.25–1.5× 接近法国人平时说话。</p>
     <p class="muted">课本录音就是书里音频的玛丽安娜声音，第一次播放时联网下载。可以一次下载全部单词、例句录音和词典（约 35 MB），之后离线使用。</p>
     <button class="btn ghost wide" id="bDlA">下载全部，离线使用</button><p class="muted" id="dlInfo"></p>
-    <p class="muted">课本的课文音频（100 课共约 95 MB）打开哪课下载哪课，也可以一次全部下载：</p>
+    <p class="muted">课本的课文音频（100 课共约 0 MB）打开哪课下载哪课，也可以一次全部下载：</p>
     <button class="btn ghost wide" id="bDlB">下载全部课文音频</button><p class="muted" id="dlInfoB"></p></div>
   <div class="card t"><div class="th p">朗读声音</div>
     <div class="opt"><span>声音</span><select id="vSel" style="max-width:62%"></select></div>
@@ -292,7 +292,7 @@ body.home header{display:none}body.home main{padding-top:calc(6px + env(safe-are
     <p class="muted">翻译页和词典例句（非课本）用设备自带的语音，选带 Natural / 增强 / Premium 的最自然：<br>· 电脑用 <b>Edge 浏览器</b>，选「Microsoft Denise / Henri Online (Natural)」，和 freereadtext 是同一个微软声音；<br>· iPhone：设置 → 辅助功能 → 朗读内容 → 声音 → 法语，下载「Audrey（增强）」或「Thomas（增强）」；<br>· 安卓：把文字转语音引擎设为 Google，并下载法语语音。</p></div>
   <div class="card t"><div class="th g">数据</div><p class="muted">进度只保存在这台设备上，换手机前先导出。</p>
     <div class="row"><button class="btn ghost" id="bExp">导出记录</button><button class="btn ghost" id="bImp">导入记录</button><button class="btn red" id="bReset">清空全部</button></div></div>
-  <div class="card"><p class="muted" style="margin:0">《法语 A1 百课打卡》配套 App · 版本 2.0.0 · 共 1326 个词条<br>
+  <div class="card"><p class="muted" style="margin:0">《法语 A1 百课打卡》配套 App · 版本 2.0.1 · 共 1326 个词条<br>
     背单词的流程参考百词斩；配图用 Microsoft Fluent Emoji（MIT）和 flag-icons（MIT）的图标拼成，不是百词斩的图片；英文释义、助记和部分例句由 Claude 编写。<br>
     词典：FreeDict 法汉词典（WikDict，数据来自维基词典，CC BY-SA 3.0），其中虚词和约 9800 个常见词的释义由 Claude 编写 · 收词参考 wordfreq 词频表（CC BY-SA 4.0） · 例句：课本 ＋ Tatoeba（tatoeba.org，CC BY 2.0 FR）· 标“英”的英文释义：FreeDict 法英词典（GPL）· 动词变位：verbecc（LGPL-3）· 在线翻译：Chrome 内置翻译或 MyMemory · 录音：Piper 玛丽安娜语音。</p></div>
 </section>
@@ -382,8 +382,18 @@ function chop(id){const s=Object.assign({},NIL,D.srs[id]),P=plan();if(s.k)return
 function unchop(id){const s=D.srs[id],P=plan();if(!s||!s.k)return;if(!s.t){delete D.srs[id];if(P.neu.includes(id)){delete P.fin[id]}}else{s.d=s.od||addDays(1);delete s.k;delete s.od;delete s.kt;if(P.rev.includes(id)&&P.g0[id]==null)delete P.fin[id]}save()}
 // ---------- 配图、例句数据（pics.json）
 let PICS=null,picP=null;
-function loadPics(){if(PICS)return Promise.resolve();if(picP)return picP;picP=(async()=>{const u=new URL("pics.json",location.href).href;let r=null;try{r=await (await caches.open(DATA)).match(u)}catch(e){}
- if(!r){r=await fetch(u);if(!r.ok)throw 0;try{const cp=r.clone(),c=await caches.open(DATA);await c.put(u,cp)}catch(e){}}PICS=await r.json()})();picP.catch(()=>{picP=null});return picP}
+// 配图数据约 400 KB（压缩后）：打开 App 就先下；20 秒收不到数据就断开重来，最多 3 次；PICB(百分比) 用来显示进度
+let PICB=null;const PICN=1111347;
+async function getPics(u){const A=new AbortController();let T=setTimeout(()=>A.abort(),20000);try{const r=await fetch(u,{signal:A.signal});if(!r.ok)throw 0;if(!r.body||!r.body.getReader){const b=await r.blob();return b}
+  const rd=r.body.getReader(),ps=[];let n=0;for(;;){const{done,value}=await rd.read();if(done)break;clearTimeout(T);T=setTimeout(()=>A.abort(),20000);ps.push(value);n+=value.length;if(PICB)PICB(Math.min(99,Math.round(n*100/PICN)))}return new Blob(ps,{type:"application/json"})}finally{clearTimeout(T)}}
+function loadPics(){if(PICS)return Promise.resolve();if(picP)return picP;picP=(async()=>{const u=new URL("pics.json",location.href).href;let x=null;try{const r=await (await caches.open(DATA)).match(u);if(r)x=await r.json()}catch(e){}
+ for(let k=0;!x;k++){try{const b=await getPics(u);x=JSON.parse(await b.text());try{await (await caches.open(DATA)).put(u,new Response(b,{headers:{"Content-Type":"application/json"}}))}catch(e){}}catch(e){if(k>=2||navigator.onLine===false)throw e;await new Promise(r=>setTimeout(r,800))}}PICS=x})();picP.catch(()=>{picP=null});return picP}
+// 先把学习页打开再等数据：点了按钮马上有反应，看得到进度，失败了能重试，也能退出
+let NEED=0;
+function need(then){const my=++NEED;SS=null;cur=null;$("bz").classList.remove("hide");document.body.style.overflow="hidden";if(PICS){then();return}
+ const off=()=>{NEED++;PICB=null;closeBz()},draw=h=>{$("bzFoot").classList.add("hide");$("qh").innerHTML='<button class="bkbt" id="qBack" aria-label="返回">'+I_BACK+"</button>";$("qBack").onclick=off;$("qm").innerHTML='<div class="fin">'+h+"</div>";$("op").className="";$("op").innerHTML=""};
+ const go=()=>{draw('<h2>正在下载配图和例句</h2><div class="bkp"><i id="ndB" style="width:2%"></i></div><p class="muted" id="ndT">只有第一次要等，之后可以离线用</p>');PICB=p=>{if(my===NEED&&$("ndB")){$("ndB").style.width=Math.max(2,p)+"%";$("ndT").textContent="已下载 "+p+"%，只有第一次要等"}};
+  loadPics().then(()=>{if(my!==NEED)return;PICB=null;then()},()=>{if(my!==NEED)return;PICB=null;draw("<h2>下载没有成功</h2><p class=\"muted\">网络太慢或者断开了。换个网络，或者过一会儿再试。学习记录不受影响。</p>");$("op").innerHTML='<button class="bzb" id="ndR">重试</button>';$("ndR").onclick=go})};go()}
 const pw=id=>PICS&&PICS.W[id];
 const BGS=[["#d9e9f8","#b4d0ec"],["#fbe8cc","#f1cd97"],["#dcf1e0","#b3dabc"],["#f9dde3","#edb5c1"],["#e7e0f8","#c9bbee"],["#fdf0c2","#f1d680"],["#d9f0f0","#acd8d8"],["#ece6dd","#d5c5b1"]];
 const SUB=/(arrow|mark|-button|heart|^[a-z-]*clock|sparkles|speech-balloon|thought-balloon|zzz|prohibited|^plus$|^minus$|^equals$|glowing-star|dashing-away|musical-note|droplet|light-bulb|collision)/;
@@ -434,13 +444,13 @@ const hasPic=w=>D.cfg.pic&&!!pw(w.id);
 let Q=[],cur=null,SS=null,PREV=null;  // Q 待答队列；cur 当前题；SS 这一轮：{mode, label, combo, ids}
 function kindN(w,s){return s===1?(sentOf(w)?"sent":"word"):s===2?(hasPic(w)?"word":"z2w"):s===3?"mean":"spell"}
 function kindR(w){const k=[hasPic(w)?"word":"mean"];if(D.cfg.ear)k.push("ear");if(D.cfg.z2w)k.push("z2w");if(D.cfg.spell&&canSpell(w))k.push("spell");return k[Math.floor(Math.random()*k.length)]}
-async function startPlan(){unlock();try{await loadPics()}catch(e){toast("配图还没下载好，请联网后再试");return}loadDict().catch(()=>{});SS={mode:"plan",combo:0,ids:[]};Q=[];PREV=null;$("bz").classList.remove("hide");document.body.style.overflow="hidden";if(!planLeft().length){doneAll();return}fill();next()}
+function startPlan(){unlock();need(()=>{loadDict().catch(()=>{});SS={mode:"plan",combo:0,ids:[]};Q=[];PREV=null;$("bz").classList.remove("hide");document.body.style.overflow="hidden";if(!planLeft().length){doneAll();return}fill();next()})}
 function fill(){const P=plan();const r=leftOf("rev");
  if(r.length){const a=r.filter(id=>!P.st[id]),b=r.filter(id=>P.st[id]);Q=a.concat(b);SS.grp=null;return}
  const n=leftOf("neu"),g=n.filter(id=>P.st[id]).concat(n.filter(id=>!P.st[id])).slice(0,GRP);SS.grp=g.slice();SS.err={};Q=g}
 // 训练：只练习，不改复习日期（自检除外）
-async function startTrain(kind,ids,label){unlock();try{await loadPics();await loadDict()}catch(e){if(!PICS){toast("需要联网下载一次数据");return}}ids=ids.filter(id=>byId[id]);if(kind==="spell"||kind==="comb"||kind==="gap")ids=ids.filter(id=>canSpell(byId[id]));if(kind==="cloze")ids=ids.filter(id=>{const s=sentOf(byId[id]);return s&&splitF(s.fr,s.f)[1]});
- if(!ids.length){toast("这个范围里没有能练的词");return}ids=shuffle(ids.slice()).slice(0,kind==="listen"?200:20);SS={mode:"train",kind:kind,label:label,combo:0,ids:ids,n:ids.length,right:0,bad:{}};Q=ids.slice();PREV=null;$("bz").classList.remove("hide");document.body.style.overflow="hidden";next()}
+function startTrain(kind,ids,label){unlock();if(!ids.length){toast("这个范围里没有能练的词");return}need(()=>{loadDict().catch(()=>{});ids=ids.filter(id=>byId[id]);if(kind==="spell"||kind==="comb"||kind==="gap")ids=ids.filter(id=>canSpell(byId[id]));if(kind==="cloze")ids=ids.filter(id=>{const s=sentOf(byId[id]);return s&&splitF(s.fr,s.f)[1]});
+ if(!ids.length){closeBz();toast("这个范围里没有能练的词");return}ids=shuffle(ids.slice()).slice(0,kind==="listen"?200:20);SS={mode:"train",kind:kind,label:label,combo:0,ids:ids,n:ids.length,right:0,bad:{}};Q=ids.slice();PREV=null;$("bz").classList.remove("hide");document.body.style.overflow="hidden";next()})}
 function start(ids){const P=plan(),nw=ids.filter(id=>byId[id]&&!D.srs[id]),du=ids.filter(id=>dueOn(id,today())||(P.rev.includes(id)&&!P.fin[id]));if(nw.length){P.neu=P.neu.filter(id=>P.fin[id]||P.st[id]).concat(nw.filter(id=>!P.fin[id]&&!P.st[id]),P.neu.filter(id=>!P.fin[id]&&!P.st[id]&&!nw.includes(id)));save()}
  if(nw.length||du.length)startPlan();else startTrain("self",ids,"自检")}
 function closeBz(){cur=null;Q=[];clearTimeout(NT);LS=null;$("bz").classList.add("hide");$("bzTip").classList.add("hide");$("bzD").classList.add("hide");document.body.style.overflow="";try{AU.pause();speechSynthesis.cancel()}catch(e){}ldg(false);renderWords()}
@@ -582,7 +592,7 @@ function tInf(){const n=trainIds().length;$("tInfo").textContent=n?"这个范围
 $("tRng").onchange=e=>{D.cfg.rng=e.target.value;save();tInf()};$("tGrid").onclick=e=>{const b=e.target.closest("[data-k]");if(b)startTrain(b.dataset.k,trainIds(),TRN.find(x=>x[0]===b.dataset.k)[1])};
 // ---------- 打卡：完成当天任务后，选封面、打卡、保存或分享图片；不能补打
 const KV={c:"a",img:null};
-function openK(){const E=$("bzK"),t=today();if(!dayLog(t).ok){toast("先完成今天的任务，才能打卡");return}E.classList.remove("hide");document.body.style.overflow="hidden";loadPics().catch(()=>{}).then(drawK)}
+function openK(){const E=$("bzK"),t=today();if(!dayLog(t).ok){toast("先完成今天的任务，才能打卡");return}E.classList.remove("hide");document.body.style.overflow="hidden";drawK();if(!PICS)loadPics().then(()=>{if(!E.classList.contains("hide")&&$("kCv"))poster($("kCv"))}).catch(()=>{})}
 function drawK(){const E=$("bzK"),t=today(),dn=D.dk[t];
  E.innerHTML='<div class="in"><div class="ovh"><button class="bkbt" id="kB" aria-label="返回">'+I_BACK+"</button><b>"+(dn?"今日已打卡":"选择打卡封面")+'</b><i class="sp"></i></div><div class="kc">'+[["a","海报"],["b","日历"],["c","词句"],["d","我的照片"]].map(([k,n])=>'<button data-c="'+k+'" class="'+(KV.c===k?"on":"")+'">'+n+'</button>').join("")+'</div><canvas id="kCv" width="1080" height="1440" role="img" aria-label="打卡图片"></canvas><div style="margin-top:auto;padding-top:16px">'+(dn?'<button class="bzb" id="kS">分享 / 保存图片</button>':'<button class="bzb" id="kG">打卡</button>')+"</div></div>";
  $("kB").onclick=()=>{E.classList.add("hide");document.body.style.overflow="";VIEW==="check"?renderCheck():renderWords()};E.querySelector(".kc").onclick=e=>{const b=e.target.closest("[data-c]");if(!b)return;if(b.dataset.c==="d"){const i=document.createElement("input");i.type="file";i.accept="image/*";i.onchange=()=>{const f=i.files[0];if(!f)return;const m=new Image();m.onload=()=>{KV.img=m;KV.c="d";drawK()};m.src=URL.createObjectURL(f)};i.click();return}KV.c=b.dataset.c;drawK()};
@@ -592,7 +602,7 @@ const svgImg=s=>new Promise(r=>{const i=new Image();i.onload=()=>r(i);i.onerror=
 async function poster(cv){const c=cv.getContext("2d"),wd=1080,ht=1440,t=today(),L=dayLog(t),FF='-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif',my=poster.k=(poster.k||0)+1,seen=Object.keys(D.srs).filter(i=>byId[i]),td=seen.filter(i=>D.srs[i].l===t),n=wstreak()+(D.dk[t]?0:1),day=Math.floor(new Date(t)/864e5),pool=(td.length?td:seen).filter(i=>pw(i));
  const T=(s,x,y,f,col,w,al)=>{c.font=(w||700)+" "+f+"px "+FF;c.fillStyle=col||"#fff";c.textAlign=al||"left";c.fillText(s,x,y)},wrap=(s,f,w,max)=>{c.font=f;const sp=/[\u4e00-\u9fff]/.test(s),ws=sp?[...s]:s.split(" "),o=[""];ws.forEach(x=>{const z=o[o.length-1],y=z?z+(sp?"":" ")+x:x;if(c.measureText(y).width>w&&z)o.push(x);else o[o.length-1]=y});return o.slice(0,max)};
  const ns=pool.filter(i=>/^n/.test(byId[i].pos));if(ns.length)pool.splice(0,pool.length,...ns);const id=pool.length?pool[day%pool.length]:W[day%W.length].id,w=byId[id];let im=null;
- if(KV.c==="a"||KV.c==="c")im=await svgImg(scene(id));if(poster.k!==my)return;
+ if(PICS&&(KV.c==="a"||KV.c==="c"))im=await svgImg(scene(id));if(poster.k!==my)return;
  c.clearRect(0,0,wd,ht);c.fillStyle="#f4f6fa";c.fillRect(0,0,wd,ht);
  if(KV.c==="a"){if(im){const s=Math.max(wd/im.width,1010/im.height);c.save();c.beginPath();c.rect(0,0,wd,1010);c.clip();c.drawImage(im,(wd-im.width*s)/2,(1010-im.height*s)/2,im.width*s,im.height*s);c.restore()}
   const g=c.createLinearGradient(0,700,0,1010);g.addColorStop(0,"rgba(20,32,48,0)");g.addColorStop(1,"rgba(20,32,48,.72)");c.fillStyle=g;c.fillRect(0,700,wd,310);T(w.fr,64,915,w.fr.length>18?54:78,"#fff",800);T(w.zh.slice(0,24),64,970,36,"rgba(255,255,255,.9)",500)}
@@ -1015,5 +1025,5 @@ $("bImp").onclick=()=>{const i=document.createElement("input");i.type="file";i.a
  i.onchange=()=>i.files[0].text().then(t=>{const x=JSON.parse(t);if(x.checkin||x.srs){D=Object.assign({checkin:{},srs:{},log:{},fav:{},cfg:D.cfg},x);D.plan=null;regFav()}else{D.checkin=x}save();alert("已导入");renderWords()});i.click()};
 $("bReset").onclick=()=>{if(confirm("确定清空全部打卡和背词记录？")){D={checkin:{},srs:{},log:{},fav:{},cfg:D.cfg};regFav();save();renderWords()}};
 if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js");
-regFav();renderWords();loadDict().then(renderDay).catch(()=>{});
+regFav();renderWords();loadPics().catch(()=>{}).then(loadDict).then(renderDay).catch(()=>{});
 </script></body></html>
