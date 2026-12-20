@@ -1,4 +1,4 @@
-const C = "fr-a1-1.6.0", DATA = "fr-a1-data-2f7ae9e88d", BOOK = "fr-a1-book-e9d664d77e";
+const C = "fr-a1-2.0.0", DATA = "fr-a1-data-6ce3d91019", BOOK = "fr-a1-book-e9d664d77e";
 const FILES = ["./", "index.html", "manifest.webmanifest", "icon-180.png", "icon-192.png", "icon-512.png"];
 self.addEventListener("install", e => { e.waitUntil(caches.open(C).then(c => c.addAll(FILES))); self.skipWaiting(); });
 self.addEventListener("activate", e => { e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k !== C && k !== DATA && k !== BOOK).map(k => caches.delete(k))))); self.clients.claim(); });
@@ -31,8 +31,8 @@ async function audioResp(req, keep) {
 self.addEventListener("fetch", e => {
   const u = new URL(e.request.url);
   if (u.origin !== location.origin || e.request.method !== "GET") return;  // 在线翻译等外部请求直接走网络，不缓存
-  if (/\/(a|x|l)\/[^/]+\.mp3$/.test(u.pathname)) { e.respondWith(audioResp(e.request, p => e.waitUntil(p))); return; }
-  if (u.pathname.endsWith("/dict.json")) {  // 词典内容变了 DATA 名字就会变，所以可以一直用缓存
+  if (/\/(a|x|l|s)\/[^/]+\.mp3$/.test(u.pathname)) { e.respondWith(audioResp(e.request, p => e.waitUntil(p))); return; }
+  if (/\/(dict|pics)\.json$/.test(u.pathname)) {  // 词典内容变了 DATA 名字就会变，所以可以一直用缓存
     e.respondWith(caches.open(DATA).then(c => c.match(u.href).then(r => r || fetch(e.request).then(n => { if (n.ok) c.put(u.href, n.clone()); return n; }))));
     return;
   }
