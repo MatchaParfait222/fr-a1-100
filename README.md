@@ -12,6 +12,6 @@
 
 iPhone：用 Safari 打开 → 分享 → 添加到主屏幕。所有记录只保存在你自己的设备上。
 
-配图由 Microsoft Fluent Emoji 和 flag-icons 的图标（MIT，见 LICENSE-icons.txt）拼成，不是百词斩的图片；本项目与百词斩无关。
+背单词的每幅配图画的都是该词的例句，由 Microsoft Fluent Emoji 和 flag-icons 的图标（MIT，见 LICENSE-icons.txt）拼成，不是百词斩的图片；本项目与百词斩无关。
 
 数据来源与许可：词典数据为 FreeDict 法汉词典（WikDict，取自维基词典，CC BY-SA 3.0），其中约 9800 个常见词的释义由 Claude 编写，收词参考 wordfreq 词频表（CC BY-SA 4.0）；例句来自课本和 Tatoeba（tatoeba.org，CC BY 2.0 FR）；部分动词的英文释义来自 FreeDict 法英词典（GPL）；动词变位由 verbecc（LGPL-3）生成；在线翻译使用浏览器内置翻译（Chrome）或 MyMemory。
